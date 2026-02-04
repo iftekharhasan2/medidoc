@@ -1,21 +1,34 @@
-const express = require("express");
-const dotenv = require("dotenv");
-const cors = require("cors");
-const connectDB = require("./config/db");
-
-dotenv.config();
-connectDB();
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-app.use("/api/auth", require("./routes/auth.routes"));
-
-app.get("/", (req, res) => {
-  res.send("API is running...");
-});
+require('dotenv').config();
+const app = require('./app');
+const connectDB = require('./config/db');
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+
+// Check for essential environment variables
+if (!process.env.MONGO_URI) {
+    console.error('FATAL ERROR: MONGO_URI is not defined in .env file');
+    process.exit(1);
+}
+
+if (!process.env.JWT_SECRET) {
+    console.warn('WARNING: JWT_SECRET is not defined in .env file. Using default secret (unsafe for production).');
+}
+
+// Connect to Database
+connectDB();
+
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('UNCAUGHT EXCEPTION! 💥 Shutting down...');
+    console.error(err.name, err.message);
+    process.exit(1);
+});
+
+process.on('unhandledRejection', (err) => {
+    console.error('UNHANDLED REJECTION! 💥 Shutting down...');
+    console.error(err.name, err.message);
+    process.exit(1);
+});
